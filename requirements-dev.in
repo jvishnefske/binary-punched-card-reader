@@ -1,0 +1,3 @@
+# Test dependencies (the reader itself runs on a Raspberry Pi with wiringpi2).
+pytest
+pytest-cov
