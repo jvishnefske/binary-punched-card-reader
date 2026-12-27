@@ -11,10 +11,15 @@ def holes(*punched):
     return {pin: 0 if punched[i] else 1 for i, pin in enumerate([22, 23, 4, 17, 27])}
 
 
-def pass_card(reader, *punched):
-    gpio.levels = holes(*punched)
+@pytest.fixture
+def set_pins(monkeypatch):
+    return lambda levels: monkeypatch.setattr(gpio, "levels", levels)
+
+
+def pass_card(reader, set_pins, *punched):
+    set_pins(holes(*punched))
     reader.read_card_once()
-    gpio.levels = {}
+    set_pins({})
     reader.read_card_once()
 
 
@@ -43,26 +48,26 @@ def test_decode_value(reader, value, escape, decoded):
     assert reader.decode_value(value, escape) == decoded
 
 
-def test_a_card_is_decoded_after_it_leaves_the_sensors(reader):
-    gpio.levels = holes(0, 1, 0, 0, 0)
+def test_a_card_is_decoded_after_it_leaves_the_sensors(reader, set_pins):
+    set_pins(holes(0, 1, 0, 0, 0))
     reader.read_card_once()
     assert reader.buffer == ""
     assert reader.holeStates == [False, True, False, False, False]
-    gpio.levels = {}
+    set_pins({})
     reader.read_card_once()
     assert reader.buffer == "h"
     assert reader.holeStates == [0] * 5
 
 
-def test_cards_spell_words_with_escaped_numbers(reader):
+def test_cards_spell_words_with_escaped_numbers(reader, set_pins):
     for card in [(0, 1, 0, 0, 0), (0, 1, 0, 0, 1), (1, 1, 1, 0, 1), (1, 1, 1, 1, 0), (0, 0, 1, 1, 1)]:
-        pass_card(reader, *card)
+        pass_card(reader, set_pins, *card)
     assert reader.buffer == "hi 7"
 
 
-def test_blank_and_fully_punched_cards_add_nothing(reader):
-    pass_card(reader, 0, 0, 0, 0, 0)
-    pass_card(reader, 1, 1, 1, 1, 1)
+def test_blank_and_fully_punched_cards_add_nothing(reader, set_pins):
+    pass_card(reader, set_pins, 0, 0, 0, 0, 0)
+    pass_card(reader, set_pins, 1, 1, 1, 1, 1)
     assert reader.buffer == ""
 
 

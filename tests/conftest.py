@@ -58,6 +58,6 @@ def reader(monkeypatch):
     monkeypatch.setattr(screentools, "showIntro", lambda: events.append(("intro",)))
     monkeypatch.setattr(screentools, "showBinaryTable", lambda: events.append(("binary table",)))
     monkeypatch.setattr(screentools, "showEncodingTable", lambda: events.append(("encoding table",)))
-    gpio.levels = {}
-    main.events = events
+    monkeypatch.setattr(gpio, "levels", {})
+    monkeypatch.setattr(main, "events", events, raising=False)
     return main
